@@ -1,0 +1,52 @@
+{
+  "_description": "Synthetic sample of the n8n webhook response for the Teamup volunteer overview. All names, events, and counts are fictional. The workflow's Respond to Webhook node returns a fully rendered HTML document (Content-Type: text/html; charset=utf-8), built by the Code node from rows produced by the Edit Fields (Set) nodes.",
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "text/html; charset=utf-8"
+    },
+    "bodyType": "html-document",
+    "bodyNote": "The body is a complete HTML page containing a toolbar (print / share buttons) and a table with the columns: 📅 Datum, ⏰ Zeit, 📌 Veranstaltung, 👥 Anmeldungen, 🙋 Helfer. Rows are grouped by date with alternating background colors. A ready-to-view synthetic example is bundled as sample-response.html in this folder; the frontend demo mode (?demo=1) loads it without a running n8n instance.",
+    "bodyPreview": "<!DOCTYPE html>\n<html lang=\"de\"> ... <table><thead><tr><th>📅 Datum</th><th>⏰ Zeit</th><th>📌 Veranstaltung</th><th>👥 Anmeldungen</th><th>🙋 Helfer</th></tr></thead><tbody>...</tbody></table> ... </html>"
+  },
+  "intermediateRowStructure": {
+    "_description": "Shape of each row as produced by the Edit Fields nodes and consumed by the Code node. These fields map 1:1 to the table columns.",
+    "fields": {
+      "Datum": "Event date, formatted de-DE (DD.MM.YYYY), e.g. from Teamup start_dt",
+      "Zeit": "Start–end time range, formatted de-DE (HH:MM – HH:MM)",
+      "Name": "Teamup event title",
+      "Angemeldet": "Signup count vs. limit, e.g. '2 / 4' or '3 / ∞' when no limit is set",
+      "Helfer": "Semicolon-separated list of volunteer names from Teamup signups"
+    },
+    "syntheticExampleRows": [
+      {
+        "Datum": "05.02.2027",
+        "Zeit": "09:00 – 12:00",
+        "Name": "Beispiel-Frustage A",
+        "Angemeldet": "2 / 4",
+        "Helfer": "Erika Mustermann ; Max Beispiel"
+      },
+      {
+        "Datum": "05.02.2027",
+        "Zeit": "13:00 – 17:00",
+        "Name": "Beispiel-Frustage B",
+        "Angemeldet": "1 / 4",
+        "Helfer": "Solgar Testfall"
+      },
+      {
+        "Datum": "12.02.2027",
+        "Zeit": "10:00 – 14:00",
+        "Name": "Monatsblatt-Übergabe",
+        "Angemeldet": "3 / 3",
+        "Helfer": "Erika Mustermann ; Clara Sinnfrei ; Max Beispiel"
+      },
+      {
+        "Datum": "19.02.2027",
+        "Zeit": "08:30 – 12:30",
+        "Name": "Werkstatttag (synthetisch)",
+        "Angemeldet": "0 / 6",
+        "Helfer": ""
+      }
+    ]
+  }
+}
