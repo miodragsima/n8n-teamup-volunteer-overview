@@ -1,7 +1,4 @@
 # n8n-teamup-volunteer-overview
-Volunteer overview for Teamup calendars built with n8n. Aggregates event registrations via webhooks, groups volunteers by event date, and generates a structured overview to improve planning for community events and volunteer coordination.
-
-# n8n-teamup-volunteer-overview
 
 Volunteer overview for Teamup calendars built with n8n.  
 This project reads calendar and event data via the **Teamup API using the official Teamup node in n8n**, aggregates volunteer registrations, groups them by event date, and generates a structured overview to improve planning for community and club events.
@@ -64,24 +61,52 @@ The result is a consolidated volunteer overview that is not available natively i
 
 ## Repository Structure
 
+```
 n8n-teamup-volunteer-overview/
 ├── n8n-workflow/
-│   └── teamup-volunteer-overview.json
-├── code/
-│   └── buildTable.js
+│   └── teamup-volunteer-overview.json   # sanitized n8n workflow (import into your instance)
+├── frontend/
+│   ├── index.html                      # iframe-based overview page
+│   └── config.example.js               # copy to config.js and set your webhook URL
+├── examples/
+│   ├── sample-response.html            # synthetic demo output (demo mode, ?demo=1)
+│   └── sample-response.json            # response contract documentation
+├── tests/
+│   ├── test-workflow-xss.js            # automated regression suite (no dependencies)
+│   ├── n8n-runtime-test-workflow.json  # isolated n8n test workflow (optional runtime validation)
+│   └── README.md                       # how to run the tests
 ├── docs/
-│   └── example-output.png
+│   └── FRONTEND_SETUP.md               # setup, hosting, troubleshooting, security notes
+├── .gitignore
 ├── README.md
 └── LICENSE
+```
 
 ---
 
 ## Usage
 
-1. Import the workflow JSON into your n8n instance.
-2. Configure the Teamup node with your API credentials.
-3. Adjust calendar IDs, event filters, or aggregation logic if required.
-4. Use the generated output in a frontend, dashboard, or internal planning view.
+1. Import `n8n-workflow/teamup-volunteer-overview.json` into your n8n instance.
+2. Configure the Teamup node with your API credentials and subcalendar IDs
+   (replace the `YOUR_SUBCALENDAR_ID` placeholders).
+3. Activate the workflow and copy the webhook URL.
+4. Configure the frontend: `cp frontend/config.example.js frontend/config.js`
+   and set your webhook URL — see [docs/FRONTEND_SETUP.md](docs/FRONTEND_SETUP.md).
+5. Open `frontend/index.html` (or `?demo=1` for a synthetic preview without n8n).
+
+---
+
+## Tests
+
+Automated regression tests (workflow hygiene, XSS escaping, unchanged business
+logic, bundled artifacts) run without any dependencies:
+
+```bash
+node tests/test-workflow-xss.js
+```
+
+For an optional end-to-end check inside a local n8n instance, import
+`tests/n8n-runtime-test-workflow.json` — see [tests/README.md](tests/README.md).
 
 ---
 
