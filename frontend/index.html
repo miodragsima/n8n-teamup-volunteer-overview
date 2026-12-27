@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freiwilligen-Übersicht</title>
+<!--
+  Frontend for the n8n Teamup volunteer overview.
+
+  The n8n webhook returns a fully rendered HTML document (text/html),
+  which is embedded here via an iframe — exactly as in the original
+  working version. Configure your webhook URL in config.js
+  (copy config.example.js to config.js first).
+
+  All dynamic text on THIS page is inserted via textContent only.
+  Remote content is isolated inside the iframe (see docs/FRONTEND_SETUP.md).
+-->
+<style>
+  body {
+    margin: 0;
+    background: #f4f6fb;
+    font-family: Inter, Arial, sans-serif;
+  }
+
+  /* Status / setup message shown instead of the iframe when the
+     webhook is not (yet) configured or fails to load. */
+  .status-message {
+    max-width: 640px;
+    margin: 48px auto;
+    padding: 24px;
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+    color: #444;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .status-message h1 {
+    font-size: 18px;
+    color: #274e0f;
+    margin-top: 0;
+  }
+
+  .status-message code {
+    background: #f0f2f7;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 13px;
+    word-break: break-all;
+  }
+
+  iframe {
+    display: block;
+    width: 100%;
+    border: none;
+  }
+
+  /* Author styles override the UA [hidden] rule — keep hidden state working. */
+  [hidden] {
+    display: none !important;
+  }
+</style>
+</head>
+<body>
+
+<div id="status" class="status-message" hidden>
+  <h1 id="status-title"></h1>
+  <p id="status-text"></p>
+</div>
+
+<iframe id="overview" title="Freiwilligen-Übersicht" height="1350" hidden></iframe>
+
+<!-- Local configuration (not part of the repository). -->
+<script src="config.js" onerror="window.__noConfigFile = true;"></script>
+
+<script>
+(function () {
+  "use strict";
+
+  var PLACEHOLDER = "YOUR-N8N-DOMAIN";
+  var LOAD_TIMEOUT_MS = 15000;
+
+  var iframe = document.getElementById("overview");
+  var statusBox = document.getElementById("status");
+  var statusTitle = document.getElementById("status-title");
+  var statusText = document.getElementById("status-text");
+
+  // Show a message using textContent only — never innerHTML.
+  function showStatus(title, text) {
+    statusTitle.textContent = title;
+    statusText.textContent = text;
+    statusBox.hidden = false;
+    iframe.hidden = true;
+  }
+
+  function showIframe() {
+    statusBox.hidden = true;
+    iframe.hidden = false;
+  }
+
+  function isConfigured(url) {
+    return typeof url === "string" &&
+      (url.indexOf("https://") === 0 || url.indexOf("http://") === 0) &&
+      url.indexOf(PLACEHOLDER) === -1;
+  }
+
+  function startLoadWatch() {
+    var settled = false;
+
+    iframe.addEventListener("load", function () {
+      settled = true;
+      showIframe();
+      // If the webhook responds but the document is empty, we cannot
+      // read cross-origin content — the iframe simply shows whatever
+      // the server returned (including an empty page). Same-origin
+      // demo files can be checked safely:
+      try {
+        if (iframe.contentDocument &&
+            iframe.contentDocument.body &&
+            iframe.contentDocument.body.textContent.trim() === "" &&
+            iframe.contentDocument.querySelectorAll("table").length === 0) {
+          showStatus(
+            "Leere Antwort",
+            "Der Webhook hat eine leere Antwort geliefert. Prüfe, ob der Workflow aktiviert ist und Kalenderdaten enthält."
+          );
+        }
+      } catch (e) {
+        // Cross-origin: content is not readable — that is expected
+        // and safe. The iframe displays the server response as-is.
+      }
+    });
+
+    iframe.addEventListener("error", function () {
+      settled = true;
+      showStatus(
+          "Netzwerkfehler",
+          "Die Webhook-Adresse konnte nicht geladen werden. Prüfe die URL in config.js, ob der n8n-Workflow aktiviert ist und ob CORS/Coolify den Zugriff erlauben."
+        );
+    });
+
+    setTimeout(function () {
+      if (!settled && iframe.hidden) {
+        showStatus(
+          "Keine Antwort",
+          "Der Webhook hat nicht innerhalb von " + (LOAD_TIMEOUT_MS / 1000) +
+          " Sekunden geantwortet. Prüfe, ob der Workflow in n8n aktiviert ist und die URL in config.js korrekt ist."
+        );
+      }
+    }, LOAD_TIMEOUT_MS);
+  }
+
+  function main() {
+    var config = window.APP_CONFIG || {};
+
+    // Demo mode: load the bundled synthetic sample (no n8n needed).
+    var params = new URLSearchParams(window.location.search);
+    if (params.get("demo") === "1" || config.demoMode === true) {
+      iframe.src = "../examples/sample-response.html";
+      startLoadWatch();
+      return;
+    }
+
+    if (window.__noConfigFile || !config.webhookUrl) {
+      showStatus(
+        "Konfiguration fehlt",
+        "Kopiere frontend/config.example.js nach frontend/config.js und trage deine n8n-Webhook-URL ein. Anleitung: docs/FRONTEND_SETUP.md"
+      );
+      return;
+    }
+
+    if (!isConfigured(config.webhookUrl)) {
+      showStatus(
+        "Platzhalter nicht ersetzt",
+        "Die webhookUrl in config.js enthält noch den Platzhalter \"" + PLACEHOLDER +
+        "\". Ersetze ihn durch deine echte n8n-Webhook-URL."
+      );
+      return;
+    }
+
+    iframe.src = config.webhookUrl;
+    startLoadWatch();
+  }
+
+  main();
+})();
+</script>
+
+</body>
+</html>

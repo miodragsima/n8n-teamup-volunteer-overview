@@ -1,0 +1,6 @@
+# Local frontend configuration (contains the webhook URL — treat as a secret)
+frontend/config.js
+
+# OS / editor noise
+.DS_Store
+*.swp
