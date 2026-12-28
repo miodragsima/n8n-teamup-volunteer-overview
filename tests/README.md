@@ -1,61 +1,95 @@
-# Tests
+# Testing
 
-## 1. Automated unit/regression suite (no dependencies)
+## Automated tests
+
+### Regression suite (dependency-free)
 
 ```bash
 node tests/test-workflow-xss.js
 ```
 
-Runs from the repository root (or any directory — paths are resolved relative
-to this file). Requires only Node.js ≥ 16. Covers:
+- **Command:** run from the repository root (paths resolve relative to the
+  test file, so any directory works).
+- **Dependencies:** none. Requires Node.js ≥ 16 only.
+- **Expected result:** `ALL TESTS PASSED — 54 passed, 0 failed` and exit
+  code 0.
 
-- **Workflow export hygiene** — valid JSON, 10 nodes, no embedded credentials,
-  no instance metadata, `YOUR_SUBCALENDAR_ID` placeholders intact, generic
-  webhook paths, connections consistent.
-- **XSS escaping in both Code nodes** — the Code-node JavaScript is executed in
-  a sandbox (`node:vm`) with synthetic Teamup rows containing injection
-  payloads (`<script>`, `<img onerror>`, quote/ampersand payloads). Asserts
-  payloads are escaped (`&lt;`, `&quot;`, `&#39;`, `&amp;`), that `&` is
-  escaped first (no double-escaping), and that the intentional `<br>` helper
-  separators survive.
-- **Business logic unchanged** — date grouping alternation (`group-a`/`group-b`),
-  one row per input item, 5 cells per row, signup-count formatting, and
-  byte-identical tables between the two Code nodes.
-- **Bundled artifacts** — `examples/sample-response.html` is well-formed and
-  contains only synthetic names; `examples/sample-response.json` is valid;
-  `frontend/config.example.js` contains placeholders only;
-  `frontend/index.html` uses `textContent` (no `innerHTML`) and has no
-  hardcoded webhook URL.
+**Actual test inventory (verified — 54 tests):**
 
-## 2. Optional: runtime validation inside n8n
+| Group | IDs | Count | Covers |
+|---|---|---|---|
+| Workflow export hygiene | W1–W8 | 8 | valid JSON, exactly 10 nodes, no embedded credentials, no instance metadata, `YOUR_SUBCALENDAR_ID` placeholders intact, generic webhook paths, both Code nodes contain `escapeHtml`, connections consistent |
+| Code node execution (×2 nodes) | E0–E17 | 36 | sandbox execution (`node:vm`), XSS payload escaping (`<script>`, `<img onerror>`, quotes, `&`-first ordering, no double-escaping), `<br>` helper joins intact, benign content preserved, signup formatting, single balanced table, 5 header cells, one row per item, 5 cells per row, doctype/head/body present, date-grouping alternation |
+| Bundled sample artifacts | S1–S5 | 5 | `sample-response.html` balanced tags, no inline `<script>`, synthetic names only, doctype declared; `sample-response.json` valid |
+| Frontend files | C1–C4 | 4 | `config.example.js` placeholders only + valid syntax; `index.html` uses `textContent` (no `innerHTML`), no hardcoded webhook URL |
 
-`n8n-runtime-test-workflow.json` is an isolated test workflow you can import
-into a **scratch/local** n8n instance (never production). It contains:
+> **Note on earlier reports:** some development-session reports mentioned
+> "38 unit tests, 8 browser XSS tests, 15 frontend regression tests". Those
+> numbers do **not** correspond to anything in this repository. The only
+> automated suite shipped here is the 54-test suite above. No external or
+> temporary test scripts are included.
 
-1. a Webhook trigger (`GET /webhook/xss-runtime-test`),
-2. a **Synthetic Teamup Data** Code node producing rows in the real Edit Fields
-   schema (`Datum`, `Zeit`, `Name`, `Angemeldet`, `Helfer`) **including XSS
-   payloads**,
-3. a byte-identical copy of the patched production `Code in JavaScript` node,
-4. a Respond node with the production node's exact parameters
-   (`text/html`, HTTP 200).
+## Manual tests (not automated — perform yourself)
 
-### Steps
+### 1. Public demo verification (Variant A)
 
-1. Start a local n8n (e.g. `npx n8n` or a Docker container) with a throwaway database.
-2. **Workflows → Import from File** → select `tests/n8n-runtime-test-workflow.json`.
-3. Activate the workflow and open `http://localhost:5678/webhook/xss-runtime-test`.
-4. Verify in the browser (DevTools console):
-   - `window.__xssA` … `window.__xssD` are `undefined` (no payload executed),
-   - the payload texts are visible as **literal text** inside the table,
-   - the table renders 3 rows × 5 columns.
+1. `python3 -m http.server 8080` from the repository root.
+2. Open `http://localhost:8080/frontend/index.html?demo=1`.
+3. Expect: the synthetic sample table renders inside the iframe, no console
+   errors, no network requests to any external host.
+
+### 2. Workflow import verification (Variant B, scratch n8n only)
+
+1. Import `n8n-workflow/teamup-volunteer-overview.json` via
+   **Workflows → Import from File**.
+2. Expect: 10 nodes, two parallel chains, no credentials pre-assigned,
+   `YOUR_SUBCALENDAR_ID` placeholders visible in both Teamup nodes.
+3. **Never import into a production instance with live data just to test.**
+
+### 3. Frontend verification (Variant B, after your own setup)
+
+1. `cp config.example.js config.js`, set your production webhook URL.
+2. Serve `frontend/` over HTTP and open `index.html`.
+3. Expect: your real overview renders; DevTools shows exactly one request to
+   your webhook URL.
+
+### 4. Webhook contract verification
+
+1. `curl -sI <your-production-url>` → `200`,
+   `Content-Type: text/html; charset=utf-8`.
+2. `curl -s <your-production-url> | head -c 100` → starts with
+   `<!DOCTYPE html>`.
+3. Compare structure with `examples/sample-response.json`.
+
+## Not yet verified (from this repository state)
+
+- **n8n runtime validation of
+  `n8n-runtime-test-workflow.json`.** The workflow file is bundled and its
+  structure is checked indirectly (the production Code node copy inside it is
+  byte-identical, asserted by the automated suite), but the end-to-end run —
+  import into a live n8n, activate, request the webhook, confirm payloads are
+  inert in a real browser — has **not** been performed against the current
+  repository state and must be done by you on a scratch instance. An earlier
+  development session reported a successful run on a local n8n instance with
+  synthetic data; that run is not reproducible from the repository and is
+  therefore not claimed here.
+- **Jimdo Creator (and other website-builder) integration** — see
+  `docs/FRONTEND_SETUP.md` §11; explicitly unverified.
+- **Production deployment behavior** (reverse proxy, TLS, auth layer) —
+  deployment-specific; see `docs/INSTALLATION.md` Path B.
+
+### Optional runtime XSS test procedure (when you do verify)
+
+1. Start a local/scratch n8n (`npx n8n` or Docker) with a throwaway database.
+2. **Workflows → Import from File** → `tests/n8n-runtime-test-workflow.json`.
+3. Activate it and open `http://localhost:5678/webhook/xss-runtime-test`.
+4. In the browser (DevTools console): `window.__xssA` … `window.__xssD` must
+   be `undefined` (no payload executed); payload texts visible as literal
+   text; table renders 3 rows × 5 columns.
 5. Optional API check:
    `curl -s http://localhost:5678/webhook/xss-runtime-test | grep -c '&lt;script&gt;'`
-   should return a positive count, and
-   `curl -s ... | grep -c '<script>globalThis'` should return `0`.
+   → positive count;
+   `curl -s ... | grep -c '<script>globalThis'` → `0`.
 
-No Teamup credentials are required — the workflow never calls the Teamup API.
-
-> This validation was performed against n8n 1.123.112 (local instance, synthetic
-> data): workflow import, webhook response (`Content-Type: text/html`), and
-> browser rendering all passed with payloads inert.
+No Teamup credentials are required — this test workflow never calls the
+Teamup API.
