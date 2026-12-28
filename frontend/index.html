@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Freiwilligen-Übersicht</title>
+<title>Volunteer Overview</title>
 <!--
   Frontend for the n8n Teamup volunteer overview.
 
@@ -69,7 +69,7 @@
   <p id="status-text"></p>
 </div>
 
-<iframe id="overview" title="Freiwilligen-Übersicht" height="1350" hidden></iframe>
+<iframe id="overview" title="Volunteer Overview" height="1350" hidden></iframe>
 
 <!-- Local configuration (not part of the repository). -->
 <script src="config.js" onerror="window.__noConfigFile = true;"></script>
@@ -121,8 +121,8 @@
             iframe.contentDocument.body.textContent.trim() === "" &&
             iframe.contentDocument.querySelectorAll("table").length === 0) {
           showStatus(
-            "Leere Antwort",
-            "Der Webhook hat eine leere Antwort geliefert. Prüfe, ob der Workflow aktiviert ist und Kalenderdaten enthält."
+            "Empty Response",
+            "The webhook returned an empty response. Check that the workflow is active and contains calendar data."
           );
         }
       } catch (e) {
@@ -134,17 +134,17 @@
     iframe.addEventListener("error", function () {
       settled = true;
       showStatus(
-          "Netzwerkfehler",
-          "Die Webhook-Adresse konnte nicht geladen werden. Prüfe die URL in config.js, ob der n8n-Workflow aktiviert ist und ob CORS/Coolify den Zugriff erlauben."
+          "Network Error",
+          "The webhook address could not be loaded. Check the URL in config.js, that the n8n workflow is active, and that CORS/Coolify allow access."
         );
     });
 
     setTimeout(function () {
       if (!settled && iframe.hidden) {
         showStatus(
-          "Keine Antwort",
-          "Der Webhook hat nicht innerhalb von " + (LOAD_TIMEOUT_MS / 1000) +
-          " Sekunden geantwortet. Prüfe, ob der Workflow in n8n aktiviert ist und die URL in config.js korrekt ist."
+          "No Response",
+          "The webhook did not respond within " + (LOAD_TIMEOUT_MS / 1000) +
+          " seconds. Check that the workflow is active in n8n and that the URL in config.js is correct."
         );
       }
     }, LOAD_TIMEOUT_MS);
@@ -163,17 +163,17 @@
 
     if (window.__noConfigFile || !config.webhookUrl) {
       showStatus(
-        "Konfiguration fehlt",
-        "Kopiere frontend/config.example.js nach frontend/config.js und trage deine n8n-Webhook-URL ein. Anleitung: docs/FRONTEND_SETUP.md"
+        "Missing Configuration",
+        "Copy frontend/config.example.js to frontend/config.js and enter your n8n webhook URL. Instructions: docs/FRONTEND_SETUP.md"
       );
       return;
     }
 
     if (!isConfigured(config.webhookUrl)) {
       showStatus(
-        "Platzhalter nicht ersetzt",
-        "Die webhookUrl in config.js enthält noch den Platzhalter \"" + PLACEHOLDER +
-        "\". Ersetze ihn durch deine echte n8n-Webhook-URL."
+        "Placeholder Not Replaced",
+        "The webhookUrl in config.js still contains the placeholder \"" + PLACEHOLDER +
+        "\". Replace it with your real n8n webhook URL."
       );
       return;
     }

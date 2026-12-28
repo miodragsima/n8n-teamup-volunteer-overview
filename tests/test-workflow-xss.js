@@ -20,13 +20,13 @@ const check = (name, cond, extra) => {
   else { fail++; console.log('FAIL - ' + name + (extra ? ' (' + extra + ')' : '')); }
 };
 
-// Synthetic input in the REAL Edit Fields schema (Datum, Zeit, Name, Angemeldet, Helfer),
-// including XSS payloads. Helfer values are ';'-separated as in production.
+// Synthetic input in the REAL Edit Fields schema (Date, Time, Name, Signups, Helpers),
+// including XSS payloads. Helper values are ';'-separated as in production.
 const FIXTURE = [
-  { Datum: '01.03.2026', Zeit: '09:00 – 13:00', Name: 'Bergpicknick <script>globalThis.__xssA=1</script>', Angemeldet: '5', Helfer: '<img src=x onerror=globalThis.__xssB=1>;Anna B' },
-  { Datum: '02.03.2026', Zeit: '10:00 – 12:00', Name: 'Waldlauf " onload=globalThis.__xssC=1 ', Angemeldet: '3', Helfer: 'Ben&Co <b>bold</b>;Clara \'C\'' },
-  { Datum: '03.03.2026', Zeit: '19:30 – 22:00', Name: 'Kulturabend', Angemeldet: '12', Helfer: 'Dana <script>globalThis.__xssD=1</script>' },
-  { Datum: '03.03.2026', Zeit: '14:00 – 16:00', Name: 'Familientag', Angemeldet: '7', Helfer: 'Erika Mustermann;Max Beispiel' },
+  { Date: '01.03.2026', Time: '09:00 – 13:00', Name: 'Mountain Picnic <script>globalThis.__xssA=1</script>', Signups: '5', Helpers: '<img src=x onerror=globalThis.__xssB=1>;Anna B' },
+  { Date: '02.03.2026', Time: '10:00 – 12:00', Name: 'Forest Run " onload=globalThis.__xssC=1 ', Signups: '3', Helpers: 'Ben&Co <b>bold</b>;Clara \'C\'' },
+  { Date: '03.03.2026', Time: '19:30 – 22:00', Name: 'Culture Evening', Signups: '12', Helpers: 'Dana <script>globalThis.__xssD=1</script>' },
+  { Date: '03.03.2026', Time: '14:00 – 16:00', Name: 'Family Day', Signups: '7', Helpers: 'Erika Mustermann;Max Beispiel' },
 ];
 
 function runCodeNode(jsCode) {
@@ -84,7 +84,7 @@ for (const node of codeNodes) {
   // Intentional markup survives
   check('E9 [' + tag + '] <br> helper joins intact', html.includes('Anna B') && (html.match(/<br>/g) || []).length >= 3);
   // Business logic unchanged
-  check('E10 [' + tag + '] benign content intact', html.includes('Kulturabend') && html.includes('Familientag') && html.includes('Max Beispiel'));
+  check('E10 [' + tag + '] benign content intact', html.includes('Culture Evening') && html.includes('Family Day') && html.includes('Max Beispiel'));
   check('E11 [' + tag + '] signup formatting', html.includes('<td class="signups">5</td>') && html.includes('<td class="signups">12</td>'));
   // Structure: 1 table, 5 <th>, one <tr> per input row, 5 <td> per row
   const cnt = re => (html.match(re) || []).length;
@@ -92,7 +92,7 @@ for (const node of codeNodes) {
   check('E13 [' + tag + '] 5 header cells', cnt(/<th>/g) === 5);
   check('E14 [' + tag + '] one row per input item', cnt(/<tr class="group-[ab]">/g) === FIXTURE.length);
   check('E15 [' + tag + '] 5 cells per row, balanced', cnt(/<td\b/g) === FIXTURE.length * 5 && cnt(/<\/td>/g) === FIXTURE.length * 5 && cnt(/<tr\b/g) === cnt(/<\/tr>/g));
-  check('E16 [' + tag + '] doctype + html/head/body present', html.includes('<!DOCTYPE html>') && html.includes('<html lang="de">') && html.includes('</head>') && html.includes('</body>'));
+  check('E16 [' + tag + '] doctype + html/head/body present', html.includes('<!DOCTYPE html>') && html.includes('<html lang="en">') && html.includes('</head>') && html.includes('</body>'));
   // Group classes: toggle flips when the date changes (rows: a, b, a, a)
   const classes = (html.match(/<tr class="(group-[ab])">/g) || []).map(m => m.match(/group-[ab]/)[0]);
   check('E17 [' + tag + '] date grouping alternation', JSON.stringify(classes) === JSON.stringify(['group-a', 'group-b', 'group-a', 'group-a']), classes.join(','));
@@ -110,7 +110,7 @@ for (const node of codeNodes) {
   const sh = fs.readFileSync(path.join(ROOT, 'examples', 'sample-response.html'), 'utf8');
   const cnt = re => (sh.match(re) || []).length;
   check('S1 sample HTML balanced tags', cnt(/<table>/g) === cnt(/<\/table>/g) && cnt(/<tr\b/g) === cnt(/<\/tr>/g) && cnt(/<td\b/g) === cnt(/<\/td>/g));
-  check('S2 sample HTML has exactly one <script> (page own)', cnt(/<script>/g) === 1 && /<script>\s*function shareWhatsApp/.test(sh));
+  check('S2 sample HTML has no inline <script> blocks', cnt(/<script>/g) === 0);
   check('S3 sample contains only synthetic names', ['Erika Mustermann', 'Max Beispiel', 'Clara Sinnfrei', 'Solgar Testfall'].every(n => sh.includes(n)));
   check('S4 sample HTML declares doctype', sh.includes('<!DOCTYPE html>'));
   try { JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', 'sample-response.json'), 'utf8')); check('S5 sample-response.json valid', true); }
